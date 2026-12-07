@@ -128,7 +128,9 @@ test('null declares the file style, {} declares normal', (t) => {
   const regular = readFileSync(path('RMStatic-Regular.ttf'))
   const bold = readFileSync(path('RMStatic-Bold.ttf'))
   const bare = GlobalFonts.register(bold, 'FSD Null')
-  t.is(GlobalFonts.register(bold, 'FSD Null', null as never)?.typefaceId, bare?.typefaceId)
+  t.is(GlobalFonts.register(bold, 'FSD Null', null)?.typefaceId, bare?.typefaceId)
+  const barePath = GlobalFonts.registerFromPath(path('RMStatic-Bold.ttf'), 'FSD Null Path')
+  t.is(GlobalFonts.registerFromPath(path('RMStatic-Bold.ttf'), 'FSD Null Path', null)?.typefaceId, barePath?.typefaceId)
   // Both declared normal (400): the newest, Regular, draws the bold request.
   GlobalFonts.register(bold, 'FSD Empty', {})
   GlobalFonts.register(regular, 'FSD Empty', {})

@@ -1220,8 +1220,9 @@ interface IGlobalFonts {
   readonly families: { family: string; styles: { weight: number; width: string; style: string }[] }[]
   /**
    * The FontKey, or null if it failed (also for invalid `descriptors`, which
-   * registers nothing; a `descriptors` that is not an object, or a Symbol
-   * value, throws a TypeError). `descriptors`: the font's descriptors under
+   * registers nothing; a `descriptors` other than `null` that is not an
+   * object, or a Symbol value, throws a TypeError). `descriptors`: the
+   * font's descriptors under
    * this name; a text font list uses them where this name matches the font.
    * With every one `auto`, `auto`: the face is picked as `normal` (weight
    * 400, upright, width 100%), and the font's own weight, style and width
@@ -1237,7 +1238,7 @@ interface IGlobalFonts {
    * for other registered fonts). Only the quoted name (`"serif"`) follows
    * the descriptor and newest-face rule.
    */
-  register(font: Buffer, nameAlias?: string, descriptors?: FontFaceDescriptors): FontKey | null
+  register(font: Buffer, nameAlias?: string, descriptors?: FontFaceDescriptors | null): FontKey | null
   /**
    * Absolute path. The FontKey, or null if it failed. `descriptors`: as
    * `register`'s; a file `loadFontsFromDir` loaded is an installed font and
@@ -1248,7 +1249,7 @@ interface IGlobalFonts {
    * keeps matching by the file's own style; under another alias it is
    * `auto` (it declares no file style).
    */
-  registerFromPath(path: string, nameAlias?: string, descriptors?: FontFaceDescriptors): FontKey | null
+  registerFromPath(path: string, nameAlias?: string, descriptors?: FontFaceDescriptors | null): FontKey | null
   has(name: string): boolean
   loadFontsFromDir(path: string): number
   /**
