@@ -205,7 +205,7 @@ GlobalFonts.registerFromPath('./fonts/Lato-Regular.ttf', 'sans-serif')
 
 For the unquoted keyword (`sans-serif`), each face of that font is matched by the file's own style and descriptors are ignored; bold is made from weight 600, as for other registered fonts. Only the quoted name (`"sans-serif"`) follows the descriptor and newest-face rule below.
 
-Faces of one family are chosen by their descriptors, as with `@font-face`. Without descriptors, a static face declares its file's own weight, style and stretch (variable fonts are `auto`); give `{ weight, style, stretch }` to declare a face as something else, or use `loadFontsFromDir` (installed fonts match by the file's own style):
+Faces of one family are chosen by their descriptors, as with `@font-face`. Without descriptors, a static face declares its file's own weight, style and stretch (variable fonts are `auto`, the faces of a font collection keep their files' styles, and a file `loadFontsFromDir` loaded is `auto` under another name); give `{ weight, style, stretch }` to declare a face as something else, or use `loadFontsFromDir` (installed fonts match by the file's own style):
 
 ```js
 GlobalFonts.registerFromPath('./fonts/Lato-Regular.ttf', 'MyLato', { weight: 400 })

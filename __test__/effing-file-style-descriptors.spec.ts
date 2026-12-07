@@ -123,3 +123,15 @@ test('a one-face collection from a path keeps its key when registered again', (t
   t.deepEqual(keys, [keys[0], keys[0], keys[0]])
   t.is(GlobalFonts.families.find(({ family }) => family === 'FSD One')?.styles.length, 1)
 })
+
+test('null declares the file style, {} declares normal', (t) => {
+  const regular = readFileSync(path('RMStatic-Regular.ttf'))
+  const bold = readFileSync(path('RMStatic-Bold.ttf'))
+  const bare = GlobalFonts.register(bold, 'FSD Null')
+  t.is(GlobalFonts.register(bold, 'FSD Null', null as never)?.typefaceId, bare?.typefaceId)
+  // Both declared normal (400): the newest, Regular, draws the bold request.
+  GlobalFonts.register(bold, 'FSD Empty', {})
+  GlobalFonts.register(regular, 'FSD Empty', {})
+  GlobalFonts.register(regular, 'FSD Empty Ref', { weight: 400, style: 'normal' })
+  t.deepEqual(draw('bold 32px "FSD Empty"'), draw('bold 32px "FSD Empty Ref"'))
+})

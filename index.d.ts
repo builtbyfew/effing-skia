@@ -1244,8 +1244,9 @@ interface IGlobalFonts {
    * takes none, so a call with them registers the file again. Faces of one
    * family are chosen as for `register`. Exceptions: an unquoted generic
    * keyword name, and a file `loadFontsFromDir` already loaded, given again
-   * with no descriptors and no other alias, which stays an installed font
-   * and keeps matching by the file's own style.
+   * with no descriptors: with no other alias it stays an installed font and
+   * keeps matching by the file's own style; under another alias it is
+   * `auto` (it declares no file style).
    */
   registerFromPath(path: string, nameAlias?: string, descriptors?: FontFaceDescriptors): FontKey | null
   has(name: string): boolean

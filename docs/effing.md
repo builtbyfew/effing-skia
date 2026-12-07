@@ -1529,7 +1529,7 @@ Changes to the fork's public surface, for `@effing/canvas` to follow.
 - A static face registered with `register` or `registerFromPath` without
   descriptors declares its file's own weight, style and stretch, instead of
   upstream's `auto`, so a family registered one file per style that way
-  (as `@effing/canvas` 0.49 and earlier do) draws each style in its own
+  (as `@effing/canvas` 0.42 to 0.49 do) draws each style in its own
   face again, as with 1.1.1-effing.1. Variable fonts keep `auto`; all-`auto`
   descriptors still give `auto` (see canvas text under registered fonts
   over system fonts). `@effing/canvas` 0.50, which passes descriptors, is
