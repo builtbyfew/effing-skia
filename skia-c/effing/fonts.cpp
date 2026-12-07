@@ -15,20 +15,41 @@
 
 namespace effing {
 
-std::vector<sk_sp<SkTypeface>> more_faces(const std::string& path,
-                                          const sk_sp<SkData>& data) {
+namespace {
+
+// The font at `path`, or in `data` when `path` is empty, opened as a stream,
+// and whether its first eight bytes are those of a font collection.
+std::unique_ptr<SkStreamAsset> open_font(const std::string& path,
+                                         const sk_sp<SkData>& data,
+                                         bool* collection) {
+  *collection = false;
   std::unique_ptr<SkStreamAsset> stream =
       path.empty() ? (data ? SkMemoryStream::Make(data) : nullptr)
                    : SkStream::MakeFromFile(path.c_str());
   uint8_t tag[8];
   if (!stream || stream->read(tag, sizeof(tag)) != sizeof(tag)) {
-    return {};
+    return nullptr;
   }
   // An OpenType collection starts with 'ttcf'; a WOFF2 file of one has it
   // as its flavor, after 'wOF2'.
-  const bool collection =
+  *collection =
       memcmp(tag, "ttcf", 4) == 0 ||
       (memcmp(tag, "wOF2", 4) == 0 && memcmp(tag + 4, "ttcf", 4) == 0);
+  return stream;
+}
+
+}  // namespace
+
+bool is_collection(const std::string& path, const sk_sp<SkData>& data) {
+  bool collection = false;
+  open_font(path, data, &collection);
+  return collection;
+}
+
+std::vector<sk_sp<SkTypeface>> more_faces(const std::string& path,
+                                          const sk_sp<SkData>& data) {
+  bool collection = false;
+  std::unique_ptr<SkStreamAsset> stream = open_font(path, data, &collection);
   int count = 0;
   // FreeType's scanner locks its library around each scan.
   static const SkFontScanner* scanner = SkFontScanner_Make_FreeType().release();

@@ -1037,7 +1037,23 @@ each file's `{ weight, style }` for canvas text (and the `shaper` engine of
 a `Paragraph`) to draw its bold or italic faces; `loadFontsFromDir`'s
 installed fonts keep matching by their files' own styles.
 
-The fork keeps all of that. What it adds: a font's own family that a call
+The fork keeps all of that, except for a static face registered with no
+descriptors: such a `register` or `registerFromPath` call declares the
+file's own weight, style (italic for any slanted face) and stretch, as if
+it had passed them (`skia-c/skia_c.cpp` `FileStyleDescriptors`), so a
+family registered one file per style without descriptors draws each style
+in its own face, as it did before 1.2.0. Code written for 1.1.1 and earlier,
+such as `@effing/canvas` 0.42 to 0.49, registers that way, and one process
+may serve such code alongside newer code with a single copy of this package.
+A variable font (one with variation axes) keeps `auto`, which leaves the
+weight and style a request asks for to its axes, unclamped. A font
+collection is as before (its faces keep their files' own styles, see
+below), and so is a file `loadFontsFromDir` loaded (an installed font,
+which takes no descriptors). Descriptors that are all `auto` still give
+`auto`; only a call without the argument declares the file's style
+(`__test__/effing-file-style-descriptors.spec.ts`).
+
+What the fork adds besides: a font's own family that a call
 did not give (a font registered under an alias alone) is a shadowable face
 there, as everywhere else (see above), and a system font registered again
 from its path, which upstream keeps an installed font, then shadows the

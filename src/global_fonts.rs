@@ -415,7 +415,8 @@ pub mod global_fonts {
 
   /// `descriptors`: the face's @font-face descriptors
   /// (super::read_face_descriptors); an invalid one registers nothing and
-  /// gives null. Without them, or all `auto`, none.
+  /// gives null. All `auto`, none; without the argument, a static face's
+  /// file's own style (skia-c/skia_c.cpp FileStyleDescriptors).
   ///
   /// `font_data` (a Uint8Array) is read after the descriptors convert, as
   /// FontFace::Create takes the source's ByteSpan() after its bindings
@@ -432,6 +433,9 @@ pub mod global_fonts {
     // not kept, since JavaScript runs before the data is read.
     unsafe { <&[u8]>::from_napi_value(env.raw(), font_data.raw())? };
     let maybe_name_alias = name_alias.filter(|s| !s.is_empty());
+    // effing: a call with no descriptors argument declares the font file's
+    // own style (skia-c/skia_c.cpp FileStyleDescriptors); `auto` ones don't.
+    let file_style = descriptors.is_none();
     let descriptors = match descriptors {
       Some(d) => match super::read_face_descriptors(env.raw(), d.raw())? {
         super::Declared::Invalid => return Ok(None),
@@ -444,7 +448,12 @@ pub mod global_fonts {
     let font_data = unsafe { <&[u8]>::from_napi_value(env.raw(), font_data.raw())? };
     let font = get_font().map_err(into_napi_error)?;
     let result = font
-      .register(font_data, maybe_name_alias, descriptors.as_ref())
+      .register(
+        font_data,
+        maybe_name_alias,
+        descriptors.as_ref(),
+        file_style,
+      )
       .map(|typeface_id| FontKey { typeface_id });
     if result.is_some() {
       super::note_font_collection_mutation();
@@ -486,6 +495,9 @@ pub mod global_fonts {
     descriptors: Option<Unknown>,
   ) -> Result<Option<FontKey>> {
     let maybe_name_alias = name_alias.filter(|s| !s.is_empty());
+    // effing: a call with no descriptors argument declares the font file's
+    // own style (skia-c/skia_c.cpp FileStyleDescriptors); `auto` ones don't.
+    let file_style = descriptors.is_none();
     let descriptors = match descriptors {
       Some(d) => match super::read_face_descriptors(env.raw(), d.raw())? {
         super::Declared::Invalid => return Ok(None),
@@ -496,7 +508,12 @@ pub mod global_fonts {
     };
     let font = get_font().map_err(into_napi_error)?;
     let result = font
-      .register_from_path(font_path.as_str(), maybe_name_alias, descriptors.as_ref())
+      .register_from_path(
+        font_path.as_str(),
+        maybe_name_alias,
+        descriptors.as_ref(),
+        file_style,
+      )
       .map(|typeface_id| FontKey { typeface_id });
     if result.is_some() {
       super::note_font_collection_mutation();

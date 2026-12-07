@@ -1223,13 +1223,14 @@ interface IGlobalFonts {
    * registers nothing; a `descriptors` that is not an object, or a Symbol
    * value, throws a TypeError). `descriptors`: the font's descriptors under
    * this name; a text font list uses them where this name matches the font.
-   * Without them (or with every one `auto`), `auto`: the face is picked as
-   * `normal` (weight 400, upright, width 100%), and the font's own weight,
-   * style and width axis ranges are kept for variations (no clamping).
-   * Faces of one family are chosen by their descriptors, as with
-   * `@font-face`. Without descriptors every face is `auto` and the newest
-   * face wins; give `{ weight, style, stretch }` for each file of a family,
-   * or use `loadFontsFromDir` (installed fonts match by the file's own style).
+   * With every one `auto`, `auto`: the face is picked as `normal` (weight
+   * 400, upright, width 100%), and the font's own weight, style and width
+   * axis ranges are kept for variations (no clamping). Without the argument,
+   * a static face declares its file's own weight, style and stretch (the
+   * fork; upstream makes it `auto`), a variable font is `auto`, and each
+   * face of a font collection keeps its file's own style. Faces of one
+   * family are chosen by their descriptors, as with `@font-face`; of faces
+   * with equal ones the newest wins.
    * A font registered under a generic keyword (`serif`, `sans-serif`, ...):
    * for that keyword written unquoted, each face is matched by the file's
    * own style and descriptors are ignored (bold is made from weight 600, as
@@ -1241,11 +1242,10 @@ interface IGlobalFonts {
    * Absolute path. The FontKey, or null if it failed. `descriptors`: as
    * `register`'s; a file `loadFontsFromDir` loaded is an installed font and
    * takes none, so a call with them registers the file again. Faces of one
-   * family are chosen as for `register`: without descriptors the newest
-   * face wins. Exceptions: an unquoted generic keyword name, and a file
-   * `loadFontsFromDir` already loaded, given again with no descriptors and
-   * no other alias, which stays an installed font and keeps matching by the
-   * file's own style.
+   * family are chosen as for `register`. Exceptions: an unquoted generic
+   * keyword name, and a file `loadFontsFromDir` already loaded, given again
+   * with no descriptors and no other alias, which stays an installed font
+   * and keeps matching by the file's own style.
    */
   registerFromPath(path: string, nameAlias?: string, descriptors?: FontFaceDescriptors): FontKey | null
   has(name: string): boolean

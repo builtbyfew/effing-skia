@@ -542,7 +542,9 @@ test('request instances: one per matched face without its own', (t) => {
 
 // A child process (its own counters): fonts with no descriptors, drawn
 // through every DeclaredDescriptors caller (font list, font-size-adjust,
-// SVG text), then one declared face.
+// SVG text), then one declared face. (effing: a static face registered
+// without the argument declares its file's style, so Lato's `auto` is
+// explicit.)
 const NO_DESCRIPTORS_PROBE = `
   const { readFileSync } = require('fs')
   const { createCanvas, GlobalFonts, Image, setTextRenderer } = require(process.env.PROBE_INDEX)
@@ -552,7 +554,7 @@ const NO_DESCRIPTORS_PROBE = `
   const out = { loaded: GlobalFonts.loadFontsFromDir(PROBE_DIR), keys: [] }
   out.keys.push(GlobalFonts.register(font('RobotoMono-VariableFont_wght.ttf'), 'Guard Mono'))
   out.keys.push(GlobalFonts.register(font('Oswald.ttf'), 'Guard Oswald', null))
-  out.keys.push(GlobalFonts.register(font('Lato-Regular.ttf')))
+  out.keys.push(GlobalFonts.register(font('Lato-Regular.ttf'), undefined, { weight: 'auto', style: 'auto', stretch: 'auto' }))
   out.keys.push(GlobalFonts.registerFromPath(PROBE_FONTS + '/ScienceGothic-VariableFont.ttf', 'Guard Slant'))
   const FONTS = [
     '32px "Guard Mono"', 'bold 32px "Guard Mono", serif', 'italic 32px "Guard Slant"',
@@ -1883,13 +1885,17 @@ test('declared weights choose the face, not the file', (t) => {
   t.deepEqual(draw('bold 32px "Cap Swapped"').pixels, regular)
 })
 
+// effing: `auto` explicit, as a static face registered without the argument
+// declares its file's style (__test__/effing-file-style-descriptors.spec.ts).
+const AUTO = { weight: 'auto', style: 'auto', stretch: 'auto' } as const
+
 test('auto and 400 are one segment, newest face first', (t) => {
   declare(t, rmRegular, 'Cap 400 Auto', { weight: 400 })
-  t.truthy(GlobalFonts.register(rmBold, 'Cap 400 Auto'))
+  t.truthy(GlobalFonts.register(rmBold, 'Cap 400 Auto', AUTO))
   const boldFile = draw('32px "Cap Ref Bold"').pixels
   t.deepEqual(draw('32px "Cap 400 Auto"').pixels, boldFile)
   t.deepEqual(draw('bold 32px "Cap 400 Auto"').pixels, boldFile)
-  t.truthy(GlobalFonts.register(rmBold, 'Cap Auto 400'))
+  t.truthy(GlobalFonts.register(rmBold, 'Cap Auto 400', AUTO))
   declare(t, rmRegular, 'Cap Auto 400', { weight: 400 })
   // The Regular face, emboldened: the segment's maximum is under 600.
   t.deepEqual(draw('bold 32px "Cap Auto 400"').pixels, draw('bold 32px "Cap Ref Regular"').pixels)
@@ -2331,7 +2337,10 @@ for (const renderer of ['portable', 'system'] as const) {
 // FontFaces and keep their files' styles. A child process per mode: each
 // "order request" names the one-face family that draws the same pixels.
 // Chrome 159, FontFace(..., {weight, style, stretch: 'auto'}), canvas and
-// inline SVG text: the same table (impl/step7/chrome-step7.json).
+// inline SVG text: the same table (impl/step7/chrome-step7.json). effing:
+// those descriptors are given, as a static face registered without the
+// argument declares its file's style
+// (__test__/effing-file-style-descriptors.spec.ts).
 const AUTO_FAMILY_PROBE = `
   const { copyFileSync, readFileSync } = require('fs')
   const { convertSVGTextToPath, createCanvas, GlobalFonts, Image, setTextRenderer } = require(process.env.PROBE_INDEX)
@@ -2341,6 +2350,7 @@ const AUTO_FAMILY_PROBE = `
   const REQUESTS = { n: '', b: 'bold ', i: 'italic ', bi: 'italic bold ' }
   const path = (file) => PROBE_FONTS + '/' + FILES[file]
   const data = (file) => readFileSync(path(file))
+  const AUTO = { weight: 'auto', style: 'auto', stretch: 'auto' }
   const ctx = createCanvas(420, 60).getContext('2d')
   const pixels = (font, text = 'Hamburgefonts', adjust = 'none') => {
     ctx.clearRect(0, 0, 420, 60)
@@ -2373,17 +2383,17 @@ const AUTO_FAMILY_PROBE = `
   if (PROBE_MODE === 'web') {
     for (const order of ['R,B', 'B,R', 'R,B,I,BI', 'BI,I,B,R', 'R,B,BI,I', 'R,I', 'BI,B']) {
       const family = 'F ' + order.replaceAll(',', '-')
-      for (const file of order.split(',')) GlobalFonts.register(data(file), family)
+      for (const file of order.split(',')) GlobalFonts.register(data(file), family, AUTO)
       draw(order, '"' + family + '"')
     }
     // registerFromPath with an alias, and an alias of the family.
-    GlobalFonts.registerFromPath(path('R'), 'P R-B')
-    GlobalFonts.registerFromPath(path('B'), 'P R-B')
+    GlobalFonts.registerFromPath(path('R'), 'P R-B', AUTO)
+    GlobalFonts.registerFromPath(path('B'), 'P R-B', AUTO)
     draw('path R,B', '"P R-B"')
     GlobalFonts.setAlias('F R-B', 'Alias R-B')
     draw('alias R,B', '"Alias R-B"')
-    GlobalFonts.register(data('B'), 'F B-L')
-    GlobalFonts.register(data('L'), 'F B-L')
+    GlobalFonts.register(data('B'), 'F B-L', AUTO)
+    GlobalFonts.register(data('L'), 'F B-L', AUTO)
     const greek = pixels('40px "F B-L"', 'ΑΒΓΔ')
     const latin = pixels('40px "F B-L"')
     const adjusted = pixels('bold 40px "F B-L"', 'Hamburgefonts', '0.5')
@@ -2392,7 +2402,7 @@ const AUTO_FAMILY_PROBE = `
     const svgRB = ['normal', 'bold'].map((weight) => svg('F R-B', weight))
     const paths = [svgPath('F R-B'), svgPath('Alias R-B')]
     out.descriptorLookups = JSON.parse(ctx.__debugTextLine('Ham')).descriptorLookups
-    for (const file of Object.keys(FILES)) GlobalFonts.register(data(file), 'Ref ' + file)
+    for (const file of Object.keys(FILES)) GlobalFonts.register(data(file), 'Ref ' + file, AUTO)
     out.greek = greek === pixels('40px "Ref B"', 'ΑΒΓΔ')
     out.latin = latin === pixels('40px "Ref L"')
     out.adjusted = adjusted === pixels('bold 40px "Ref L"', 'Hamburgefonts', '0.5')
@@ -2402,11 +2412,11 @@ const AUTO_FAMILY_PROBE = `
     out.paths = paths.map((p) => p === svgPath('Ref B'))
   } else if (PROBE_MODE === 'own') {
     // No alias: the files' own family, "RMStatic".
-    GlobalFonts.registerFromPath(path('R'))
-    GlobalFonts.registerFromPath(path('B'))
+    GlobalFonts.registerFromPath(path('R'), undefined, AUTO)
+    GlobalFonts.registerFromPath(path('B'), undefined, AUTO)
     draw('own path R,B', 'RMStatic')
-    GlobalFonts.register(data('I'))
-    GlobalFonts.register(data('BI'))
+    GlobalFonts.register(data('I'), undefined, AUTO)
+    GlobalFonts.register(data('BI'), undefined, AUTO)
     draw('own R,B,I,BI', 'RMStatic')
   } else {
     // Installed: the files' styles.
@@ -2415,7 +2425,7 @@ const AUTO_FAMILY_PROBE = `
     draw('installed', 'RMStatic')
   }
   const refs = {}
-  for (const file of ['R', 'B', 'I', 'BI']) GlobalFonts.register(data(file), 'Ref ' + file)
+  for (const file of ['R', 'B', 'I', 'BI']) GlobalFonts.register(data(file), 'Ref ' + file, AUTO)
   for (const [id, { pixels: p, files, request }] of Object.entries(drawn)) {
     out[id] = files.filter((file) => p === pixels(request + '40px "Ref ' + file + '"')).join('|')
   }

@@ -1571,6 +1571,7 @@ pub mod ffi {
       length: usize,
       maybe_name_alias: *const c_char,
       descriptors: *const skiac_face_descriptors,
+      file_style: bool,
     ) -> u32;
 
     pub fn skiac_font_collection_register_from_path(
@@ -1578,6 +1579,7 @@ pub mod ffi {
       font_path: *const c_char,
       maybe_name_alias: *const c_char,
       descriptors: *const skiac_face_descriptors,
+      file_style: bool,
     ) -> u32;
 
     pub fn skiac_font_collection_register_from_path_private(
@@ -6639,6 +6641,7 @@ impl FontCollection {
     font: &[u8],
     maybe_name_alias: Option<S>,
     descriptors: Option<&ffi::skiac_face_descriptors>,
+    file_style: bool,
   ) -> Option<u32> {
     let name_alias_ptr = match maybe_name_alias {
       Some(name_alias) => match CString::new(name_alias.as_ref()) {
@@ -6654,6 +6657,7 @@ impl FontCollection {
         font.len(),
         name_alias_ptr,
         descriptors.map_or(ptr::null(), |d| d as *const _),
+        file_style,
       );
       if typeface_id > 0 {
         Some(typeface_id)
@@ -6683,6 +6687,7 @@ impl FontCollection {
     font_path: &str,
     maybe_name_alias: Option<S>,
     descriptors: Option<&ffi::skiac_face_descriptors>,
+    file_style: bool,
   ) -> Option<u32> {
     if let Ok(fp) = CString::new(font_path) {
       let name_alias_ptr = match maybe_name_alias {
@@ -6698,6 +6703,7 @@ impl FontCollection {
           fp.as_ptr(),
           name_alias_ptr,
           descriptors.map_or(ptr::null(), |d| d as *const _),
+          file_style,
         );
         if typeface_id > 0 {
           Some(typeface_id)
@@ -7514,7 +7520,7 @@ mod text_line_tests {
     );
     assert!(
       collection
-        .register_from_path(lato, Some("CacheLato"), None)
+        .register_from_path(lato, Some("CacheLato"), None, false)
         .is_some()
     );
     let settings = settings();
@@ -7558,7 +7564,7 @@ mod text_line_tests {
       let path = format!("{}/__test__/fonts/{file}", env!("CARGO_MANIFEST_DIR"));
       assert!(
         collection
-          .register_from_path(&path, Some(name), None)
+          .register_from_path(&path, Some(name), None, false)
           .is_some()
       );
     }
