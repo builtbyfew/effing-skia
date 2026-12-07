@@ -4689,7 +4689,13 @@ const skiac_face_descriptors* FileStyleDescriptors(
       static_cast<float>(std::clamp(style.weight(), 1, 1000));
   const float slope = style.slant() == SkFontStyle::kUpright_Slant ? 0 : 14;
   const float width = kWidths[std::clamp(style.width(), 1, 9) - 1];
-  *out = {{weight, weight, false}, {slope, slope, false}, {width, width, false}};
+  // A normal width is the one a missing `stretch` declares ({100, 100}
+  // from auto, font.rs parse_font_face_stretch), so the same call with
+  // the file's `{ weight, style }` is the same FontFace (SameDescriptors).
+  const bool normal_width = width == 100;
+  *out = {{weight, weight, false},
+          {slope, slope, false},
+          {width, width, normal_width}};
   return out;
 }
 
@@ -4752,7 +4758,9 @@ uint32_t skiac_font_collection_register_from_path(
   skiac_face_descriptors file_descriptors;
   if (!descriptors && file_style) {
     // The style of the face the path keeps (as registerFromPath again of a
-    // replaced file keeps its key), none for a file loadFontsFromDir loaded.
+    // replaced file keeps its key). A file loadFontsFromDir loaded takes
+    // none: under its own family it stays an installed font, and a name of
+    // its own is its web twin (RegisteredFont::WebName), `auto`.
     const RegisteredFont* kept =
         c_font_collection->assets->pathRegistration(font_path);
     if (!kept) {
@@ -4761,7 +4769,8 @@ uint32_t skiac_font_collection_register_from_path(
           &file_descriptors);
     } else if (!kept->preloaded && kept->typeface) {
       descriptors = FileStyleDescriptors(
-          kept->typeface, !kept->more_faces.empty(), &file_descriptors);
+          kept->typeface, effing::is_collection_face(*kept->typeface),
+          &file_descriptors);
     }
   }
   const uint32_t typeface_id = static_cast<uint32_t>(

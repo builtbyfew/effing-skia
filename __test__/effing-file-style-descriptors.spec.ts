@@ -5,7 +5,8 @@
 // Upstream makes such a call `auto` (normal), and the newest face drew every
 // style.
 
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -82,4 +83,43 @@ test('descriptors that are all `auto` stay `auto`: the newest face draws every s
   }
   // The bold italic face, registered last, draws the regular style too.
   t.deepEqual(draw('32px "FSD Auto"'), draw('32px "FSD Declared BI"'))
+})
+
+test("the call without descriptors and the same call with the file's { weight, style } are one FontFace", (t) => {
+  for (const { file, weight, style } of FACES) {
+    const bare = GlobalFonts.register(readFileSync(path(file)), 'FSD Same')
+    const declared = GlobalFonts.register(readFileSync(path(file)), 'FSD Same', { weight, style })
+    t.is(declared?.typefaceId, bare?.typefaceId, file)
+    const barePath = GlobalFonts.registerFromPath(path(file), 'FSD Same Path')
+    const declaredPath = GlobalFonts.registerFromPath(path(file), 'FSD Same Path', { weight, style })
+    t.is(declaredPath?.typefaceId, barePath?.typefaceId, file)
+  }
+  const styles = GlobalFonts.families.find(({ family }) => family === 'FSD Same')?.styles ?? []
+  t.is(styles.length, 4)
+})
+
+// A font collection of one face (`ttcf` header, offsets moved past it).
+function oneFaceCollection(ttf: Buffer) {
+  const header = Buffer.alloc(16)
+  header.write('ttcf', 0, 'latin1')
+  header.writeUInt32BE(0x00010000, 4)
+  header.writeUInt32BE(1, 8)
+  header.writeUInt32BE(16, 12)
+  const font = Buffer.from(ttf)
+  for (let i = 0; i < font.readUInt16BE(4); i++) {
+    const at = 12 + i * 16 + 8
+    font.writeUInt32BE(font.readUInt32BE(at) + 16, at)
+  }
+  return Buffer.concat([header, font])
+}
+
+test('a one-face collection from a path keeps its key when registered again', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'effing-fsd-ttc-'))
+  t.teardown(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'one.ttc')
+  writeFileSync(file, oneFaceCollection(readFileSync(path('RMStatic-Bold.ttf'))))
+  const keys = [1, 2, 3].map(() => GlobalFonts.registerFromPath(file, 'FSD One')?.typefaceId)
+  t.truthy(keys[0])
+  t.deepEqual(keys, [keys[0], keys[0], keys[0]])
+  t.is(GlobalFonts.families.find(({ family }) => family === 'FSD One')?.styles.length, 1)
 })

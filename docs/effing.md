@@ -1029,7 +1029,7 @@ names such a family takes its `FontFace`s alone, while a generic family
 the installed faces, as in Chrome; spellings of a family that differ only
 in case are one family; and its faces are chosen by their descriptors, as
 Chrome chooses among `@font-face` rules, the one added last winning among
-equal ones. A face registered with no descriptors is `auto`, which matches
+equal ones. Upstream, a face registered with no descriptors is `auto`, which matches
 as `normal` (400, upright, 100%): of a family of such faces, the one
 registered last draws every style, made bold or italic as a browser
 synthesizes a style. So a font family registered one file per style needs
@@ -1048,9 +1048,15 @@ may serve such code alongside newer code with a single copy of this package.
 A variable font (one with variation axes) keeps `auto`, which leaves the
 weight and style a request asks for to its axes, unclamped. A font
 collection is as before (its faces keep their files' own styles, see
-below), and so is a file `loadFontsFromDir` loaded (an installed font,
-which takes no descriptors). Descriptors that are all `auto` still give
-`auto`; only a call without the argument declares the file's style
+below). A file `loadFontsFromDir` loaded, given again with no descriptors,
+declares none: under its own family alone it stays an installed font, and
+under another name it is `auto` as upstream (pass the file's
+`{ weight, style }` for a family of such files). The
+call without descriptors declares what the same call with the file's
+`{ weight, style }` (and a stretch only when the file's is not normal)
+declares, so the two are one `FontFace` with one key. Descriptors that are
+all `auto` still give `auto`; only a call without the argument (or with
+`null`) declares the file's style, and `{}` declares `normal`
 (`__test__/effing-file-style-descriptors.spec.ts`).
 
 What the fork adds besides: a font's own family that a call
@@ -1517,6 +1523,17 @@ the CI matrix.
 ## Changelog
 
 Changes to the fork's public surface, for `@effing/canvas` to follow.
+
+### 1.2.1-effing.2 (unreleased)
+
+- A static face registered with `register` or `registerFromPath` without
+  descriptors declares its file's own weight, style and stretch, instead of
+  upstream's `auto`, so a family registered one file per style that way
+  (as `@effing/canvas` 0.49 and earlier do) draws each style in its own
+  face again, as with 1.1.1-effing.1. Variable fonts keep `auto`; all-`auto`
+  descriptors still give `auto` (see canvas text under registered fonts
+  over system fonts). `@effing/canvas` 0.50, which passes descriptors, is
+  unaffected.
 
 ### 1.2.1-effing.1
 

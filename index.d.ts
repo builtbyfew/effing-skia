@@ -1226,11 +1226,11 @@ interface IGlobalFonts {
    * With every one `auto`, `auto`: the face is picked as `normal` (weight
    * 400, upright, width 100%), and the font's own weight, style and width
    * axis ranges are kept for variations (no clamping). Without the argument,
-   * a static face declares its file's own weight, style and stretch (the
-   * fork; upstream makes it `auto`), a variable font is `auto`, and each
-   * face of a font collection keeps its file's own style. Faces of one
-   * family are chosen by their descriptors, as with `@font-face`; of faces
-   * with equal ones the newest wins.
+   * or with `null`, a static face declares its file's own weight, style and
+   * stretch (the fork; upstream makes it `auto`; `{}` declares `normal`), a
+   * variable font is `auto`, and each face of a font collection keeps its
+   * file's own style. Faces of one family are chosen by their descriptors,
+   * as with `@font-face`; of faces with equal ones the newest wins.
    * A font registered under a generic keyword (`serif`, `sans-serif`, ...):
    * for that keyword written unquoted, each face is matched by the file's
    * own style and descriptors are ignored (bold is made from weight 600, as
