@@ -871,6 +871,26 @@ class TypefaceFontProviderCustom : public TypefaceFontProvider {
     it->second.call_names.assign(it->second.aliases.size(), false);
   }
 
+  // effing: the earliest registration of the file `path` that
+  // register / registerFromPath / loadFontsFromDir made (not a private
+  // one), whose face the path keeps (a file replaced since then gives no
+  // other face); null for a new path.
+  const RegisteredFont* pathRegistration(const std::string& path) const {
+    auto index_it = content_hash_index.find(computePathHash(path));
+    if (index_it == content_hash_index.end()) {
+      return nullptr;
+    }
+    const RegisteredFont* first = nullptr;
+    for (uint32_t id : index_it->second) {
+      auto font_it = registered_fonts.find(id);
+      if (font_it != registered_fonts.end() && font_it->second.path == path &&
+          (!first || font_it->second.orders.front() < first->orders.front())) {
+        first = &font_it->second;
+      }
+    }
+    return first;
+  }
+
   // `descriptors` for the font `id` under `name`; null: none (`auto`).
   void setDescriptors(RegistrationKey id,
                       std::string_view name,
@@ -3429,12 +3449,14 @@ uint32_t skiac_font_collection_register(
     const uint8_t* font,
     size_t length,
     const char* name_alias,
-    const skiac_face_descriptors* descriptors);
+    const skiac_face_descriptors* descriptors,
+    bool file_style);
 uint32_t skiac_font_collection_register_from_path(
     skiac_font_collection* c_font_collection,
     const char* font_path,
     const char* name_alias,
-    const skiac_face_descriptors* descriptors);
+    const skiac_face_descriptors* descriptors,
+    bool file_style);
 size_t skiac_font_collection_unregister(
     skiac_font_collection* c_font_collection,
     uint32_t typeface_id);

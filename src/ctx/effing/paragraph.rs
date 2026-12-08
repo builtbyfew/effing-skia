@@ -647,7 +647,7 @@ mod tests {
   fn laid_out_paragraph(text: &str) -> Paragraph {
     {
       let fonts = get_font().unwrap();
-      fonts.register_from_path::<String>("__test__/fonts/Lato-Regular.ttf", None, None);
+      fonts.register_from_path::<String>("__test__/fonts/Lato-Regular.ttf", None, None, false);
     }
     let content = vec![ContentPart::Text(text.to_owned())];
     let mut paragraph = Paragraph::with_content(content, style("Lato")).unwrap();
@@ -724,6 +724,7 @@ mod tests {
         "__test__/fonts/COLR-v1.ttf",
         Some("Colrv1".to_owned()),
         None,
+        false,
       );
     }
     let content = vec![ContentPart::Text("abc".to_owned())];
