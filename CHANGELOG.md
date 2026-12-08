@@ -1,3 +1,11 @@
+# [1.2.1-effing.2](https://github.com/builtbyfew/effing-skia/compare/v1.2.1-effing.1...v1.2.1-effing.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **fonts:** a static face registered with `register` or `registerFromPath` without descriptors declares its file's own weight, style and stretch, instead of upstream's `auto`, so a family registered one file per style that way (as `@effing/canvas` 0.42 to 0.49 do) draws each style in its own face again, as with 1.1.1-effing.1. Variable fonts keep `auto`, and all-`auto` descriptors still give `auto` ([#72](https://github.com/builtbyfew/effing-skia/issues/72)) ([06d1634](https://github.com/builtbyfew/effing-skia/commit/06d1634cb9ac6a79b89ce9c3cb2f57ee2d30c538))
+
+
 # [1.2.1-effing.1](https://github.com/builtbyfew/effing-skia/compare/v1.1.1-effing.1...v1.2.1-effing.1) (2026-11-27)
 
 

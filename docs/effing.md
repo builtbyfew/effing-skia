@@ -1524,7 +1524,7 @@ the CI matrix.
 
 Changes to the fork's public surface, for `@effing/canvas` to follow.
 
-### 1.2.1-effing.2 (unreleased)
+### 1.2.1-effing.2
 
 - A static face registered with `register` or `registerFromPath` without
   descriptors declares its file's own weight, style and stretch, instead of
