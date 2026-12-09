@@ -4685,8 +4685,7 @@ const skiac_face_descriptors* FileStyleDescriptors(
   static constexpr float kWidths[] = {50,     62.5f, 75,  87.5f, 100,
                                       112.5f, 125,   150, 200};
   const SkFontStyle style = typeface->fontStyle();
-  const float weight =
-      static_cast<float>(std::clamp(style.weight(), 1, 1000));
+  const float weight = static_cast<float>(std::clamp(style.weight(), 1, 1000));
   const float slope = style.slant() == SkFontStyle::kUpright_Slant ? 0 : 14;
   const float width = kWidths[std::clamp(style.width(), 1, 9) - 1];
   // A normal width is the one a missing `stretch` declares ({100, 100}
