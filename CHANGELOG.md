@@ -1,4 +1,4 @@
-# [1.2.1-effing.2](https://github.com/builtbyfew/effing-skia/compare/v1.2.1-effing.1...v1.2.1-effing.2) (2026-12-08)
+# [1.2.1-effing.2](https://github.com/builtbyfew/effing-skia/compare/v1.2.1-effing.1...v1.2.1-effing.2) (2026-12-09)
 
 
 ### Bug Fixes
