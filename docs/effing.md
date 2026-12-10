@@ -1092,7 +1092,9 @@ Differences from 1.1.1 that stay for old code too:
   matches it: an upright face, where 1.1.1 took the italic one. Bare
   `oblique` is unchanged.
 - A family that new code registers with descriptors and old code without
-  has a face from each call (`GlobalFonts.families` lists the file twice).
+  has a face from each call where the two declare different descriptors
+  (`GlobalFonts.families` lists the file twice), as for a variable font,
+  whose descriptor-less call no descriptors can match.
   For a variable font with a `slnt` axis that new code declares
   `style: 'normal'`, that face pins `slnt` to 0 and is chosen for italic
   too; declare such a font `style: 'auto'` (or `oblique 0deg 10deg`).

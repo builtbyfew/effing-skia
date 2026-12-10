@@ -3,7 +3,10 @@ subsets fonts.gstatic.com serves for Montserrat (ital,wght 0,100..900 and
 1,100..900, Google Fonts css2, 2026-12-10), unchanged. Variable wght 100
 (default)..900; the italic file sets the italic bit (OS/2 fsSelection).
 
-Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
+Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+(the notice in both files; the OFL text below is from google/fonts
+ofl/montserrat/OFL.txt, which reads "Copyright 2024 The Montserrat.Git
+Project Authors").
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
