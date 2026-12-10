@@ -132,6 +132,31 @@ test('a one-face collection declares its face style as a single file does', (t) 
   t.deepEqual(draw('32px "FSD One Face"'), draw('32px "FSD Declared"'))
 })
 
+test('a collection whose later face does not load is a single face, with one key', (t) => {
+  // A second face offset past the end of the file.
+  const header = Buffer.alloc(20)
+  header.write('ttcf', 0, 'latin1')
+  header.writeUInt32BE(0x00010000, 4)
+  header.writeUInt32BE(2, 8)
+  header.writeUInt32BE(20, 12)
+  header.writeUInt32BE(0x7fffffff, 16)
+  const font = Buffer.from(readFileSync(path('RMStatic-Bold.ttf')))
+  for (let i = 0; i < font.readUInt16BE(4); i++) {
+    const at = 12 + i * 16 + 8
+    font.writeUInt32BE(font.readUInt32BE(at) + 20, at)
+  }
+  const broken = Buffer.concat([header, font])
+  const dir = mkdtempSync(join(tmpdir(), 'effing-fsd-broken-'))
+  t.teardown(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'broken.ttc')
+  writeFileSync(file, broken)
+  const keys = [1, 2].map(() => GlobalFonts.registerFromPath(file, 'FSD Broken')?.typefaceId)
+  t.truthy(keys[0])
+  t.is(keys[1], keys[0])
+  GlobalFonts.register(readFileSync(path('RMStatic-Regular.ttf')), 'FSD Broken')
+  t.deepEqual(draw('bold 32px "FSD Broken"'), draw('bold 32px "FSD Declared"'))
+})
+
 test('null declares the file style, {} declares normal', (t) => {
   const regular = readFileSync(path('RMStatic-Regular.ttf'))
   const bold = readFileSync(path('RMStatic-Bold.ttf'))

@@ -4678,7 +4678,8 @@ namespace {
 // declares none, as its faces keep their files' styles anyway
 // (font_families.cpp MakeFontFaceCore), nor does a file loadFontsFromDir
 // loaded (an installed font, which takes none). A collection of one face
-// is a single face here. docs/effing.md, canvas text.
+// (or whose later faces don't load: effing::has_more_faces) is a single
+// face here. docs/effing.md, canvas text.
 const skiac_face_descriptors* FileStyleDescriptors(
     const sk_sp<SkTypeface>& typeface,
     bool more_faces,

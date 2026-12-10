@@ -1061,8 +1061,8 @@ such code alongside newer code with a single copy of this package.
   call with descriptors declares that; a variable font whose default
   instance is normal (400, upright, 100%) is plain `auto`.
 - A font collection of more than one face is as before (its faces keep
-  their files' own styles, see below); a collection of one face declares
-  its face's style as a single file does.
+  their files' own styles, see below); a collection of one face (or whose
+  later faces don't load) declares its face's style as a single file does.
 - A file `loadFontsFromDir` loaded, given again with no descriptors,
   declares none: under its own family alone it stays an installed font, and
   under another name it is `auto` as upstream (pass the file's
@@ -1568,7 +1568,8 @@ Changes to the fork's public surface, for `@effing/canvas` to follow.
   descriptors declares its default instance's style, each field as from
   `auto` (its axes still take any weight, slope and width), instead of
   `auto`, and node-canvas `registerFont(path, { family })` with neither
-  `weight` nor `style` declares its file's style. So a roman and an
+  `weight` nor `style` declares its file's style, as does a font collection
+  of one face. So a roman and an
   italic variable font of one family, or a variable font next to static
   faces, registered without descriptors (as `@effing/canvas` 0.42 to 0.49
   do) draw each style from its own file again, as with 1.1.1-effing.1
