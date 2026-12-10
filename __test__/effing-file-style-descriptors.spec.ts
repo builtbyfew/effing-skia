@@ -125,6 +125,13 @@ test('a one-face collection from a path keeps its key when registered again', (t
   t.is(GlobalFonts.families.find(({ family }) => family === 'FSD One')?.styles.length, 1)
 })
 
+test('a one-face collection declares its face style as a single file does', (t) => {
+  GlobalFonts.register(oneFaceCollection(readFileSync(path('RMStatic-Bold.ttf'))), 'FSD One Face')
+  GlobalFonts.register(readFileSync(path('RMStatic-Regular.ttf')), 'FSD One Face')
+  t.deepEqual(draw('bold 32px "FSD One Face"'), draw('bold 32px "FSD Declared"'))
+  t.deepEqual(draw('32px "FSD One Face"'), draw('32px "FSD Declared"'))
+})
+
 test('null declares the file style, {} declares normal', (t) => {
   const regular = readFileSync(path('RMStatic-Regular.ttf'))
   const bold = readFileSync(path('RMStatic-Bold.ttf'))

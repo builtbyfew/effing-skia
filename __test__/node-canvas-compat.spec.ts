@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
@@ -426,6 +426,26 @@ test.serial('deregisterAllFonts removes a registerFont face registered under an 
 // as GlobalFonts.remove(key) removes one; GlobalFonts registrations are never
 // touched. Each test starts with no registerFont registration live.
 const stylesOf = (family: string) => GlobalFonts.families.find((f) => f.family === family)?.styles.length ?? 0
+
+// effing: registerFont with only a family, of a file replaced on disk since
+// this thread registered it, declares the style of the face the path keeps
+// (the old file), so the same declaration is the same face and a bold
+// request still draws it made bold, as before the replacement.
+test.serial('registerFont with only a family of a replaced file keeps its face', (t) => {
+  const family = 'Compat Only Family Replaced'
+  const {
+    dir,
+    files: [regular],
+  } = copies(t, ['RMStatic-Regular.ttf'])
+  registerFont(regular, { family })
+  const bold = join(dir, 'bold.ttf')
+  copyFileSync(fixture('RMStatic-Bold.ttf'), bold)
+  renameSync(bold, regular)
+  registerFont(regular, { family })
+  t.is(stylesOf(family), 1)
+  t.is(faceOf('normal', family), 'Regular')
+  t.is(faceOf('bold', family), 'Regular+synthetic bold')
+})
 
 // A family with a NUL cannot be passed to the registry. registerFont refuses
 // it instead of registering the face under the file's own family.

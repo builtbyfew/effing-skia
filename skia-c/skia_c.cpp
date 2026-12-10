@@ -4677,13 +4677,13 @@ namespace {
 // file, each draws its own style at every weight. A font collection
 // declares none, as its faces keep their files' styles anyway
 // (font_families.cpp MakeFontFaceCore), nor does a file loadFontsFromDir
-// loaded (an installed font, which takes none). docs/effing.md, canvas
-// text.
+// loaded (an installed font, which takes none). A collection of one face
+// is a single face here. docs/effing.md, canvas text.
 const skiac_face_descriptors* FileStyleDescriptors(
     const sk_sp<SkTypeface>& typeface,
-    bool collection,
+    bool more_faces,
     skiac_face_descriptors* out) {
-  if (!typeface || collection) {
+  if (!typeface || more_faces) {
     return nullptr;
   }
   static constexpr float kWidths[] = {50,     62.5f, 75,  87.5f, 100,
@@ -4731,7 +4731,7 @@ uint32_t skiac_font_collection_register(
   skiac_face_descriptors file_descriptors;
   if (!descriptors && file_style) {
     descriptors = FileStyleDescriptors(
-        typeface, effing::is_collection({}, typeface_data), &file_descriptors);
+        typeface, effing::has_more_faces({}, typeface_data), &file_descriptors);
   }
   const uint32_t typeface_id =
       c_font_collection->assets->registerTypefaceWithTracking(
@@ -4774,12 +4774,11 @@ uint32_t skiac_font_collection_register_from_path(
         c_font_collection->assets->pathRegistration(font_path);
     if (!kept) {
       descriptors = FileStyleDescriptors(
-          typeface, effing::is_collection(font_path, nullptr),
+          typeface, effing::has_more_faces(font_path, nullptr),
           &file_descriptors);
     } else if (!kept->preloaded && kept->typeface) {
       descriptors = FileStyleDescriptors(
-          kept->typeface, effing::is_collection_face(*kept->typeface),
-          &file_descriptors);
+          kept->typeface, !kept->more_faces.empty(), &file_descriptors);
     }
   }
   const uint32_t typeface_id = static_cast<uint32_t>(
@@ -4816,12 +4815,20 @@ bool skiac_font_collection_register_from_path_private(
       c_font_collection->assets->getRegisteredFonts().size();
   // effing: registerFont with neither weight nor style declares the file's
   // style, as registerFromPath with no descriptors does (FileStyleDescriptors;
-  // 1.1.1 registered it with registerFromPath). The file is read now, so
-  // it is the style of this face.
+  // 1.1.1 registered it with registerFromPath): the style of the face this
+  // owner's registration of the path keeps (a file replaced since then
+  // gives no other face), else of the file read now.
   skiac_face_descriptors file_descriptors;
   if (!descriptors && file_style) {
-    descriptors = FileStyleDescriptors(
-        typeface, effing::is_collection(font_path, nullptr), &file_descriptors);
+    const RegisteredFont* kept =
+        c_font_collection->assets->privatePathRegistration(owner, font_path);
+    descriptors =
+        kept && kept->typeface
+            ? FileStyleDescriptors(kept->typeface, !kept->more_faces.empty(),
+                                   &file_descriptors)
+            : FileStyleDescriptors(typeface,
+                                   effing::has_more_faces(font_path, nullptr),
+                                   &file_descriptors);
   }
   const RegistrationKey typeface_id =
       c_font_collection->assets->registerTypefaceFromPathWithTracking(

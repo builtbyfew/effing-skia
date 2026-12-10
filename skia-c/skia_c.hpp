@@ -893,6 +893,29 @@ class TypefaceFontProviderCustom : public TypefaceFontProvider {
     return first;
   }
 
+  // effing: `owner`'s private registration of the file `path` (node-canvas
+  // registerFont) whose face the path keeps, the one
+  // registerTypefaceFromPathWithTracking takes its own family from; null
+  // for a path `owner` has not registered.
+  const RegisteredFont* privatePathRegistration(uint32_t owner,
+                                                const std::string& path) const {
+    auto owned = private_index.find(owner);
+    if (owned == private_index.end()) {
+      return nullptr;
+    }
+    auto keys = owned->second.find(path);
+    if (keys == owned->second.end()) {
+      return nullptr;
+    }
+    for (RegistrationKey id : keys->second) {
+      auto font_it = registered_fonts.find(id);
+      if (font_it != registered_fonts.end() && font_it->second.typeface) {
+        return &font_it->second;
+      }
+    }
+    return nullptr;
+  }
+
   // `descriptors` for the font `id` under `name`; null: none (`auto`).
   void setDescriptors(RegistrationKey id,
                       std::string_view name,

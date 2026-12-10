@@ -1060,8 +1060,9 @@ such code alongside newer code with a single copy of this package.
   to a variable roman one) is chosen for its own style as with 1.1.1. No
   call with descriptors declares that; a variable font whose default
   instance is normal (400, upright, 100%) is plain `auto`.
-- A font collection is as before (its faces keep their files' own styles,
-  see below).
+- A font collection of more than one face is as before (its faces keep
+  their files' own styles, see below); a collection of one face declares
+  its face's style as a single file does.
 - A file `loadFontsFromDir` loaded, given again with no descriptors,
   declares none: under its own family alone it stays an installed font, and
   under another name it is `auto` as upstream (pass the file's
@@ -1071,7 +1072,9 @@ such code alongside newer code with a single copy of this package.
   then leave behind.
 - node-canvas `registerFont(path, { family })` with neither `weight` nor
   `style` (or none the `@font-face` grammar accepts) declares the file's
-  style as `registerFromPath(path, family)` does, as 1.1.1 registered it.
+  style as `registerFromPath(path, family)` does, as 1.1.1 registered it:
+  that of the face this thread's registration of the path keeps, when the
+  file was replaced on disk since.
   With one of them given, the other is `auto` as upstream.
 
 Descriptors that are all `auto` still give `auto`; only a call without the

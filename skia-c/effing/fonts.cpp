@@ -38,14 +38,13 @@ std::unique_ptr<SkStreamAsset> open_font(const std::string& path,
 
 }  // namespace
 
-bool is_collection(const std::string& path, const sk_sp<SkData>& data) {
-  return reads_collection(open_font(path, data).get());
-}
-
-bool is_collection_face(const SkTypeface& typeface) {
-  int index = 0;
-  std::unique_ptr<SkStreamAsset> stream = typeface.openStream(&index);
-  return index > 0 || reads_collection(stream.get());
+bool has_more_faces(const std::string& path, const sk_sp<SkData>& data) {
+  std::unique_ptr<SkStreamAsset> stream = open_font(path, data);
+  int count = 0;
+  // FreeType's scanner locks its library around each scan.
+  static const SkFontScanner* scanner = SkFontScanner_Make_FreeType().release();
+  return reads_collection(stream.get()) && stream->rewind() &&
+         scanner->scanFile(stream.get(), &count) && count > 1;
 }
 
 std::vector<sk_sp<SkTypeface>> more_faces(const std::string& path,
