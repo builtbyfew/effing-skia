@@ -38,9 +38,9 @@ bool lists_face(const std::vector<sk_sp<SkTypeface>>& faces, SkTypefaceID id);
 std::vector<sk_sp<SkTypeface>> more_faces(const std::string& path,
                                           const sk_sp<SkData>& data);
 
-// Whether the font at `path`, or in `data` when `path` is empty, is a font
-// collection of more than one face (one more_faces would list faces of),
-// without making them.
+// Whether more_faces lists any face of the font at `path`, or in `data`
+// when `path` is empty: a collection whose later faces load, as
+// RegisteredFont::more_faces keeps them.
 bool has_more_faces(const std::string& path, const sk_sp<SkData>& data);
 
 // The faces of a font provider that join a family without shadowing it, by
