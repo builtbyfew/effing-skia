@@ -220,7 +220,9 @@ std::string FoldFamilyName(std::string_view name);
 // keeps it (FontSelectionRange): [min, max] in FontSelectionValue quarter
 // steps. `from_auto` is kSetFromAuto (`auto`): min = max = the normal value
 // for selection, and the face's own axes clamp the request
-// (ClampAxisValue).
+// (ClampAxisValue). effing: a variable font registered with no descriptors
+// declares its default instance's style with every field from auto
+// (skia_c.cpp FileStyleDescriptors), so min = max is that style's value.
 struct skiac_face_range {
   float min;
   float max;
@@ -231,7 +233,7 @@ struct skiac_face_range {
 // font-weight (normal {400, 400}), font-style as Blink's slope (normal
 // {0, 0}, italic and oblique {14, 14}, `oblique <a> <b>` the angles), and
 // font-stretch as percentage (normal {100, 100}). Never all fields from
-// auto: that is no descriptors.
+// auto at their normal values: that is no descriptors.
 struct skiac_face_descriptors {
   skiac_face_range weight;
   skiac_face_range slope;
@@ -3476,6 +3478,7 @@ bool skiac_font_collection_register_from_path_private(
     const char* font_path,
     const char* name_alias,
     const skiac_face_descriptors* descriptors,
+    bool file_style,
     uint32_t owner);
 // node-canvas deregisterAllFonts: removes the private registrations of
 // `owner` as skiac_font_collection_unregister_batch removes fonts. Returns

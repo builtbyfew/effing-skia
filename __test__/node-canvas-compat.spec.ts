@@ -37,7 +37,7 @@ const fontPath = join(__dirname, 'fonts', 'SourceSerifPro-Regular.ttf')
 // The native functions node-canvas.js registerFont and deregisterAllFonts
 // call (not API), read from the binding at each call so a test can stub them.
 const binding = createRequire(import.meta.url)('../js-binding.js') as {
-  _registerFontFace: (path: string, family: string, weight: string, style: string) => boolean
+  _registerFontFace: (path: string, family: string, weight: string | null, style: string | null) => boolean
   _releaseFontFaces: () => boolean
 }
 
@@ -202,6 +202,19 @@ test.serial('registerFont picks each face of a family by its weight and style', 
   t.deepEqual(facesOf(family), ['Regular', 'Bold', 'Italic', 'BoldItalic'])
 })
 
+// effing: with neither weight nor style, a face declares its file's own
+// style, as registerFromPath without descriptors does (1.1.1 registered it
+// that way), in either order.
+test.serial('registerFont with only a family declares each file style', (t) => {
+  for (const [family, files] of [
+    ['Compat Only Family', ['Regular', 'Bold', 'Italic', 'BoldItalic']],
+    ['Compat Only Family Reverse', ['BoldItalic', 'Italic', 'Bold', 'Regular']],
+  ] as const) {
+    for (const face of files) registerFont(fixture(`RMStatic-${face}.ttf`), { family })
+    t.deepEqual(facesOf(family), ['Regular', 'Bold', 'Italic', 'BoldItalic'], family)
+  }
+})
+
 test.serial('registerFont face choice does not depend on the registration order', (t) => {
   const family = 'Compat 1472 Reverse'
   registerFont(fixture('RMStatic-Italic.ttf'), { family, weight: '400', style: 'italic' })
@@ -262,7 +275,7 @@ test.serial('registerFont throws when a valid descriptor fails, without a retry'
   } finally {
     binding._registerFontFace = original
   }
-  t.deepEqual(calls, [['bold', 'auto']])
+  t.deepEqual(calls, [['bold', null]])
 })
 
 // registerFont reads `weight` and `style` each on its own, natively, as
@@ -1381,15 +1394,17 @@ test.serial('GlobalFonts.removeAll removes registerFont faces; deregisterAllFont
 test.serial('registerFont of the same declarations again is bounded and makes it the newest', async (t) => {
   deregisterAllFonts()
   const family = 'Compat 1472 Bound'
+  // `auto` faces (with neither field, each would declare its file's style):
+  // the newest draws every request.
   const {
     files: [regular, bold, other],
   } = copies(t, ['RMStatic-Regular.ttf', 'RMStatic-Bold.ttf', 'Harmattan-Regular.ttf'])
-  registerFont(regular, { family })
-  registerFont(bold, { family })
+  registerFont(regular, { family, weight: 'auto' })
+  registerFont(bold, { family, weight: 'auto' })
   t.is(stylesOf(family), 2)
   const families = GlobalFonts.families.length
   for (let i = 0; i < 2000; i++) {
-    registerFont(i % 2 ? bold : regular, { family })
+    registerFont(i % 2 ? bold : regular, { family, weight: 'auto' })
     await new Promise((resolve) => setImmediate(resolve))
   }
   t.is(stylesOf(family), 2, 'after 2000 more calls')
@@ -1398,7 +1413,7 @@ test.serial('registerFont of the same declarations again is bounded and makes it
   t.true(GlobalFonts.remove(GlobalFonts.registerFromPath(other, 'Compat 1472 Bound Rebuild')!))
   t.is(stylesOf(family), 2, 'after a rebuild')
   t.is(faceOf('normal', family), 'Bold')
-  registerFont(regular, { family })
+  registerFont(regular, { family, weight: 'auto' })
   t.is(faceOf('normal', family), 'Regular')
   deregisterAllFonts()
   t.false(GlobalFonts.has(family))

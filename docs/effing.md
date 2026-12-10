@@ -1037,27 +1037,62 @@ each file's `{ weight, style }` for canvas text (and the `shaper` engine of
 a `Paragraph`) to draw its bold or italic faces; `loadFontsFromDir`'s
 installed fonts keep matching by their files' own styles.
 
-The fork keeps all of that, except for a static face registered with no
+The fork keeps all of that, except for a face registered with no
 descriptors: such a `register` or `registerFromPath` call declares the
-file's own weight, style (italic for any slanted face) and stretch, as if
-it had passed them (`skia-c/skia_c.cpp` `FileStyleDescriptors`), so a
-family registered one file per style without descriptors draws each style
-in its own face, as it did before 1.2.0. Code written for 1.1.1 and earlier,
-such as `@effing/canvas` 0.42 to 0.49, registers that way, and one process
-may serve such code alongside newer code with a single copy of this package.
-A variable font (one with variation axes) keeps `auto`, which leaves the
-weight and style a request asks for to its axes, unclamped. A font
-collection is as before (its faces keep their files' own styles, see
-below). A file `loadFontsFromDir` loaded, given again with no descriptors,
-declares none: under its own family alone it stays an installed font, and
-under another name it is `auto` as upstream (pass the file's
-`{ weight, style }` for a family of such files). The
-call without descriptors declares what the same call with the file's
-`{ weight, style }` (and a stretch only when the file's is not normal)
-declares, so the two are one `FontFace` with one key. Descriptors that are
-all `auto` still give `auto`; only a call without the argument (or with
-`null`) declares the file's style, and `{}` declares `normal`
-(`__test__/effing-file-style-descriptors.spec.ts`).
+file's own weight, style (italic for any slanted face) and stretch
+(`skia-c/skia_c.cpp` `FileStyleDescriptors`), so a family registered one
+file per style without descriptors draws each style in its own face, as it
+did before 1.2.0. Code written for 1.1.1 and earlier, such as
+`@effing/canvas` 0.42 to 0.49, registers that way, and one process may serve
+such code alongside newer code with a single copy of this package.
+
+- A static face declares them as if the call had passed them: the call
+  without descriptors declares what the same call with the file's
+  `{ weight, style }` (and a stretch only when the file's is not normal)
+  declares, so the two are one `FontFace` with one key.
+- A variable font (one with variation axes) declares its default
+  instance's style, the style 1.1.1 matched it by, but each field as from
+  `auto`: its axes still take the weight, slope and width a request asks
+  for, unclamped, and draw them rather than a synthetic bold or italic. So
+  a roman and an italic variable file of one family (`X[wght].ttf` and
+  `X-Italic[wght].ttf`, as Google Fonts serves them) each draw their own
+  style at every weight, and a static face of the family (a bold file next
+  to a variable roman one) is chosen for its own style as with 1.1.1. No
+  call with descriptors declares that; a variable font whose default
+  instance is normal (400, upright, 100%) is plain `auto`.
+- A font collection is as before (its faces keep their files' own styles,
+  see below).
+- A file `loadFontsFromDir` loaded, given again with no descriptors,
+  declares none: under its own family alone it stays an installed font, and
+  under another name it is `auto` as upstream (pass the file's
+  `{ weight, style }` for a family of such files). Making it declare its
+  file's style there would make it a `FontFace` of its own rather than the
+  installed font's web twin, which `GlobalFonts.remove` of its key would
+  then leave behind.
+- node-canvas `registerFont(path, { family })` with neither `weight` nor
+  `style` (or none the `@font-face` grammar accepts) declares the file's
+  style as `registerFromPath(path, family)` does, as 1.1.1 registered it.
+  With one of them given, the other is `auto` as upstream.
+
+Descriptors that are all `auto` still give `auto`; only a call without the
+argument (or with `null`) declares the file's style, and `{}` declares
+`normal` (`__test__/effing-file-style-descriptors.spec.ts`).
+
+Differences from 1.1.1 that stay for old code too:
+
+- A variable font with an `ital` axis draws with that axis as Chrome draws
+  an `@font-face` font (upstream 1.2.0): 1 for the `italic` keyword (its
+  `slnt` axis then at its default) and 0 otherwise, where 1.1.1 left it at
+  its default and slanted the face for italic or oblique. Fonts served one
+  file per style, as Google Fonts serves them, have no `ital` axis.
+- `oblique <angle>` under 11deg (`oblique 5deg`) is matched as Chrome
+  matches it: an upright face, where 1.1.1 took the italic one. Bare
+  `oblique` is unchanged.
+- A family that new code registers with descriptors and old code without
+  has a face from each call (`GlobalFonts.families` lists the file twice).
+  For a variable font with a `slnt` axis that new code declares
+  `style: 'normal'`, that face pins `slnt` to 0 and is chosen for italic
+  too; declare such a font `style: 'auto'` (or `oblique 0deg 10deg`).
 
 What the fork adds besides: a font's own family that a call
 did not give (a font registered under an alias alone) is a shadowable face
@@ -1523,6 +1558,19 @@ the CI matrix.
 ## Changelog
 
 Changes to the fork's public surface, for `@effing/canvas` to follow.
+
+### Unreleased
+
+- A variable font registered with `register` or `registerFromPath` without
+  descriptors declares its default instance's style, each field as from
+  `auto` (its axes still take any weight, slope and width), instead of
+  `auto`, and node-canvas `registerFont(path, { family })` with neither
+  `weight` nor `style` declares its file's style. So a roman and an
+  italic variable font of one family, or a variable font next to static
+  faces, registered without descriptors (as `@effing/canvas` 0.42 to 0.49
+  do) draw each style from its own file again, as with 1.1.1-effing.1
+  (see canvas text under registered fonts over system fonts).
+  `@effing/canvas` 0.50, which passes descriptors, is unaffected.
 
 ### 1.2.1-effing.2
 

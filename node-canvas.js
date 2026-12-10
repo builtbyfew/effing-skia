@@ -292,9 +292,11 @@ function _addCompatMethods(canvas) {
  * GlobalFonts call or loadFontsFromDir never reuses it, so a file registered
  * both ways has a face from each.
  *
- * - A field that is not given is `auto`: a call with only `family` registers
- *   the file as GlobalFonts.registerFromPath(path, family) does, except that
- *   the embedded family is not listed, and a variable font keeps its axes.
+ * - A field that is not given is `auto`, the other field kept. A call with
+ *   neither (only `family`) registers the file as
+ *   GlobalFonts.registerFromPath(path, family) does, its file's own style
+ *   declared (the fork: 1.1.1 registered it that way), except that the
+ *   embedded family is not listed.
  * - An explicit weight or style, `'normal'` included, pins a variable font to
  *   it, as with @font-face. Use a range such as `'100 900'` to keep the axis.
  * - Each of `weight` and `style` is read on its own: a value the @font-face
@@ -318,8 +320,8 @@ function registerFont(path, fontFace) {
   // register_font_face): one it rejects counts as not given too.
   const w = fontFace.weight
   const s = fontFace.style
-  const weight = typeof w === 'string' || typeof w === 'number' ? String(w) : 'auto'
-  const style = typeof s === 'string' ? s : 'auto'
+  const weight = typeof w === 'string' || typeof w === 'number' ? String(w) : null
+  const style = typeof s === 'string' ? s : null
   // Read from the binding at each call, not once at load: the tests stub it.
   if (!binding._registerFontFace(path, family, weight, style)) {
     throw new Error(`Failed to register font from "${path}" with family "${family}"`)

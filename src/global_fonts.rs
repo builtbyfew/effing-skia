@@ -315,7 +315,7 @@ fn forget_env_owner(key: usize) {
 /// newest). `weight` and `style` are read each on its own with the
 /// @font-face grammar: one it rejects counts as not given (`auto`), as
 /// node-canvas ignores unknown values instead of throwing, and the other is
-/// kept. Returns whether the file was registered. Not API: reachable through
+/// kept; with neither given, the file's own style (effing). Returns whether the file was registered. Not API: reachable through
 /// js-binding, as `_toNumber` is.
 // Only JS calls it: the lib test build registers no napi exports.
 #[cfg_attr(test, allow(dead_code))]
@@ -324,19 +324,19 @@ pub fn register_font_face(
   env: &Env,
   font_path: String,
   name_alias: Option<String>,
-  weight: String,
-  style: String,
+  weight: Option<String>,
+  style: Option<String>,
 ) -> napi::Result<bool> {
   use crate::font::{parse_font_face_style, parse_font_face_weight};
   let maybe_name_alias = name_alias.filter(|s| !s.is_empty());
-  let weight = match parse_font_face_weight(&weight) {
-    Some(_) => weight.as_str(),
-    None => "auto",
-  };
-  let style = match parse_font_face_style(&style) {
-    Some(_) => style.as_str(),
-    None => "auto",
-  };
+  let weight = weight.filter(|w| parse_font_face_weight(w).is_some());
+  let style = style.filter(|s| parse_font_face_style(s).is_some());
+  // effing: neither given (nor valid) declares the file's own style, as
+  // registerFromPath with no descriptors does (skia-c/skia_c.cpp
+  // FileStyleDescriptors): 1.1.1 registered the file that way.
+  let file_style = weight.is_none() && style.is_none();
+  let weight = weight.as_deref().unwrap_or("auto");
+  let style = style.as_deref().unwrap_or("auto");
   // Both parse, and the stretch is the IDL default "normal", as
   // registerFromPath reads `{ weight, style }`: never Invalid.
   let descriptors = match face_descriptors(Some(weight), Some(style), None) {
@@ -367,6 +367,7 @@ pub fn register_font_face(
     font_path.as_str(),
     maybe_name_alias.as_deref(),
     descriptors.as_ref(),
+    file_style,
     owner,
   ) {
     return Ok(false);
@@ -415,7 +416,7 @@ pub mod global_fonts {
 
   /// `descriptors`: the face's @font-face descriptors
   /// (super::read_face_descriptors); an invalid one registers nothing and
-  /// gives null. All `auto`, none; without the argument, a static face's
+  /// gives null. All `auto`, none; without the argument, the face's
   /// file's own style (skia-c/skia_c.cpp FileStyleDescriptors).
   ///
   /// `font_data` (a Uint8Array) is read after the descriptors convert, as
