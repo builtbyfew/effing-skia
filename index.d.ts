@@ -1229,8 +1229,10 @@ interface IGlobalFonts {
    * axis ranges are kept for variations (no clamping). Without the argument,
    * or with `null`, a static face declares its file's own weight, style and
    * stretch (the fork; upstream makes it `auto`; `{}` declares `normal`), a
-   * variable font is `auto`, and each face of a font collection keeps its
-   * file's own style. Faces of one family are chosen by their descriptors,
+   * variable font its default instance's, as from `auto` (its axes still
+   * take any weight, style and width, unclamped; `auto` when that instance
+   * is normal), and each face of a font collection keeps its file's own
+   * style. Faces of one family are chosen by their descriptors,
    * as with `@font-face`; of faces with equal ones the newest wins.
    * A font registered under a generic keyword (`serif`, `sans-serif`, ...):
    * for that keyword written unquoted, each face is matched by the file's

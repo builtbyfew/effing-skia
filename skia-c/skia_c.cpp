@@ -4663,27 +4663,33 @@ namespace {
 // effing: the descriptors a GlobalFonts.register or registerFromPath call
 // that gives none declares (`file_style`: the descriptors argument was
 // missing, not `auto`). Upstream (1.2.0) makes such a call `auto`,
-// matched as normal, so of a family registered one static file per style
-// with no descriptors the newest face drew every style (bold and italic
+// matched as normal, so of a family registered one file per style with no
+// descriptors the newest face drew every style (bold and italic
 // synthesized). @effing/canvas 0.42 to 0.49 registers that way, as skia
-// 1.1.1 and earlier matched each file by its own style, so a single static
-// face declares its file's own weight, style and stretch: the call
-// @effing/canvas 0.50 makes with descriptors. A variable font keeps `auto`
-// (its axes give the weight and style a request asks for, unclamped); a
-// font collection declares none either, as its faces keep their files'
-// styles anyway (font_families.cpp MakeFontFaceCore), nor does a file
-// loadFontsFromDir loaded (an installed font, which takes none).
-// docs/effing.md, registered fonts over system fonts.
+// 1.1.1 and earlier matched each file by its own style, so a single face
+// declares its file's own weight, style and stretch. A static face
+// declares them as `{ weight, style }` would (the call @effing/canvas 0.50
+// makes). A variable font declares its default instance's style, the
+// style 1.1.1 matched it by, but each field as from `auto`, so its axes
+// still take the weight, slope and width a request asks for, unclamped,
+// and draw them instead of a synthetic bold or italic (text_styles.cpp
+// ClampAxisValue, SynthesizeStyle): of a roman and an italic variable
+// file, each draws its own style at every weight. A font collection
+// declares none, as its faces keep their files' styles anyway
+// (font_families.cpp MakeFontFaceCore), nor does a file loadFontsFromDir
+// loaded (an installed font, which takes none). A collection of one face
+// (or whose later faces don't load: effing::has_more_faces) is a single
+// face here. docs/effing.md, canvas text.
 const skiac_face_descriptors* FileStyleDescriptors(
     const sk_sp<SkTypeface>& typeface,
-    bool collection,
+    bool more_faces,
     skiac_face_descriptors* out) {
-  if (!typeface || collection ||
-      typeface->getVariationDesignParameters({}) != 0) {
+  if (!typeface || more_faces) {
     return nullptr;
   }
   static constexpr float kWidths[] = {50,     62.5f, 75,  87.5f, 100,
                                       112.5f, 125,   150, 200};
+  const bool variable = typeface->getVariationDesignParameters({}) > 0;
   const SkFontStyle style = typeface->fontStyle();
   const float weight = static_cast<float>(std::clamp(style.weight(), 1, 1000));
   const float slope = style.slant() == SkFontStyle::kUpright_Slant ? 0 : 14;
@@ -4692,9 +4698,14 @@ const skiac_face_descriptors* FileStyleDescriptors(
   // from auto, font.rs parse_font_face_stretch), so the same call with
   // the file's `{ weight, style }` is the same FontFace (SameDescriptors).
   const bool normal_width = width == 100;
-  *out = {{weight, weight, false},
-          {slope, slope, false},
-          {width, width, normal_width}};
+  // A variable font of a normal default instance: that is `auto` (never
+  // all fields from auto, skiac_face_descriptors).
+  if (variable && weight == 400 && slope == 0 && normal_width) {
+    return nullptr;
+  }
+  *out = {{weight, weight, variable},
+          {slope, slope, variable},
+          {width, width, variable || normal_width}};
   return out;
 }
 
@@ -4721,7 +4732,7 @@ uint32_t skiac_font_collection_register(
   skiac_face_descriptors file_descriptors;
   if (!descriptors && file_style) {
     descriptors = FileStyleDescriptors(
-        typeface, effing::is_collection({}, typeface_data), &file_descriptors);
+        typeface, effing::has_more_faces({}, typeface_data), &file_descriptors);
   }
   const uint32_t typeface_id =
       c_font_collection->assets->registerTypefaceWithTracking(
@@ -4764,12 +4775,11 @@ uint32_t skiac_font_collection_register_from_path(
         c_font_collection->assets->pathRegistration(font_path);
     if (!kept) {
       descriptors = FileStyleDescriptors(
-          typeface, effing::is_collection(font_path, nullptr),
+          typeface, effing::has_more_faces(font_path, nullptr),
           &file_descriptors);
     } else if (!kept->preloaded && kept->typeface) {
       descriptors = FileStyleDescriptors(
-          kept->typeface, effing::is_collection_face(*kept->typeface),
-          &file_descriptors);
+          kept->typeface, !kept->more_faces.empty(), &file_descriptors);
     }
   }
   const uint32_t typeface_id = static_cast<uint32_t>(
@@ -4788,6 +4798,7 @@ bool skiac_font_collection_register_from_path_private(
     const char* font_path,
     const char* name_alias,
     const skiac_face_descriptors* descriptors,
+    bool file_style,
     uint32_t owner) {
   if (!owner) {
     return false;
@@ -4803,6 +4814,23 @@ bool skiac_font_collection_register_from_path_private(
   }
   const size_t registered =
       c_font_collection->assets->getRegisteredFonts().size();
+  // effing: registerFont with neither weight nor style declares the file's
+  // style, as registerFromPath with no descriptors does (FileStyleDescriptors;
+  // 1.1.1 registered it with registerFromPath): the style of the face this
+  // owner's registration of the path keeps (a file replaced since then
+  // gives no other face), else of the file read now.
+  skiac_face_descriptors file_descriptors;
+  if (!descriptors && file_style) {
+    const RegisteredFont* kept =
+        c_font_collection->assets->privatePathRegistration(owner, font_path);
+    descriptors =
+        kept && kept->typeface
+            ? FileStyleDescriptors(kept->typeface, !kept->more_faces.empty(),
+                                   &file_descriptors)
+            : FileStyleDescriptors(typeface,
+                                   effing::has_more_faces(font_path, nullptr),
+                                   &file_descriptors);
+  }
   const RegistrationKey typeface_id =
       c_font_collection->assets->registerTypefaceFromPathWithTracking(
           font_path, typeface, name_alias, descriptors, owner);
