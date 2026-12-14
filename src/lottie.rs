@@ -156,7 +156,8 @@ impl LottieAnimation {
     // first, so it draws nothing on a canvas without pixels and loses the
     // context of an over-limit canvas, with its style objects
     // (`CanvasRenderingContext2D::paint_canvas`).
-    if !ctx.paint_canvas(&object)? {
+    // effing: nor on a canvas without pixels by design.
+    if !ctx.paint_canvas(&object)? || ctx.context.discards_pixels {
       return Ok(());
     }
     // Skottie draws straight onto the surface. Route through

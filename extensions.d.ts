@@ -1,6 +1,6 @@
 // Effing's additions to @napi-rs/canvas. They live in this separate entry so
 // the main entry stays a drop-in for upstream. See docs/effing.md.
-import type { SKRSContext2D } from './index'
+import type { Canvas, SKRSContext2D } from './index'
 
 export interface GroupOptions {
   /** Group opacity, 0 to 1 (clamped). Defaults to 1. */
@@ -25,6 +25,21 @@ export interface GroupOptions {
 export function beginGroup(ctx: SKRSContext2D, options?: GroupOptions): void
 /** Ends the innermost group on `ctx`, compositing it. Throws if the innermost save is not a group. */
 export function endGroup(ctx: SKRSContext2D): void
+
+/**
+ * A canvas of `width` × `height` without pixels, for code that runs a drawing
+ * to see where things go rather than what they look like. Its 2D context
+ * keeps and reports everything a context does (transform, clip, styles,
+ * path, text metrics, `isPointInPath`) but drops every draw, `drawImage`,
+ * `drawCanvas`, `putImageData`, group and Lottie frame before it records or
+ * rasterises anything: no source is read, decoded or scaled, and no pixels
+ * are allocated. Reads give transparent black, drawing
+ * it into another canvas draws nothing, and the encoders fail as on a canvas
+ * without pixels (a 0 side). Its arguments are read as `createCanvas` reads
+ * them; it keeps its state at any size, and stays without pixels when
+ * resized or given `getContext` options.
+ */
+export function createCanvasWithoutPixels(width?: number, height?: number): Canvas
 
 export interface ParagraphStyle {
   /** CSS font-family list, e.g. `"Inter", sans-serif`. */

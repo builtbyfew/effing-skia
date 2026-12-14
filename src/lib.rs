@@ -85,12 +85,14 @@ pub struct CanvasElement<'scope> {
 /// The width a canvas takes for a `width` attribute value (already ToUint32):
 /// HTML's reflection of a non-negative `unsigned long` gives the default 300
 /// for a value above 2147483647. 0 stays 0: a canvas without pixels.
-fn canvas_width(width: u32) -> u32 {
+// effing: pub(crate)
+pub(crate) fn canvas_width(width: u32) -> u32 {
   if width > i32::MAX as u32 { 300 } else { width }
 }
 
 /// As `canvas_width`, for `height`: the default is 150.
-fn canvas_height(height: u32) -> u32 {
+// effing: pub(crate)
+pub(crate) fn canvas_height(height: u32) -> u32 {
   if height > i32::MAX as u32 {
     150
   } else {
@@ -104,7 +106,8 @@ fn canvas_height(height: u32) -> u32 {
 /// the setter's error prefix, except that NaN, an infinity, or a non-zero
 /// number that ToUint32 makes 0 (0.5, 2**32) is the default too. A value
 /// whose ToNumber is 0 stays 0.
-fn constructor_size<S: webidl::Site>(
+// effing: pub(crate)
+pub(crate) fn constructor_size<S: webidl::Site>(
   env: &Env,
   value: Unknown,
   size: fn(u32) -> u32,
@@ -153,7 +156,8 @@ fn rejected_with_index_size_error<'env>(env: &'env Env, message: &str) -> Result
 /// Puts `new` in place of a canvas's Context, and reports the change in
 /// pixel bytes to V8: every add and subtract uses `surface_bytes`, so they
 /// match also for a canvas without pixels.
-fn replace_context(env: &Env, context: &mut Context, new: Context) -> Result<()> {
+// effing: pub(crate)
+pub(crate) fn replace_context(env: &Env, context: &mut Context, new: Context) -> Result<()> {
   let delta = new.surface_bytes() - context.surface_bytes();
   *context = new;
   env.adjust_external_memory(delta)?;
@@ -174,8 +178,14 @@ impl<'c> CanvasElement<'c> {
   // Setting width or height resets the bitmap but keeps the context's
   // settings (alpha, color space, color type).
   fn resized_context(old: &Context, width: u32, height: u32) -> Result<Context> {
-    let mut context =
-      Context::new_with_alpha(width, height, old.color_space, old.alpha, old.pixel_format)?;
+    let mut context = Context::new_in_place_of(
+      old,
+      width,
+      height,
+      old.color_space,
+      old.alpha,
+      old.pixel_format,
+    )?; // effing: a canvas without pixels by design stays so
     // A lost context stays lost while the size is not valid (Chrome:
     // InitializeResourceProvider fails again). A valid size restores it here
     // at once; Chrome restores it two tasks later, with contextrestored.
@@ -295,7 +305,9 @@ impl<'c> CanvasElement<'c> {
       || attrs.color_type != context_2d.pixel_format
       || !attrs.alpha
     {
-      let new_ctx = Context::new_with_alpha(
+      // effing: a canvas without pixels by design stays so.
+      let new_ctx = Context::new_in_place_of(
+        context_2d,
         self.width,
         self.height,
         attrs.color_space,

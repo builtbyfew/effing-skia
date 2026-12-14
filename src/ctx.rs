@@ -394,6 +394,9 @@ pub struct Context {
   /// transparent black, for encodes that rasterise off the JS thread
   /// (`src/ctx/effing/raster.rs`). `None` for backends without a recorder.
   pub(crate) blank_generation: Option<u32>,
+  /// effing: a canvas without pixels by design, which keeps its state but
+  /// draws nothing (`src/ctx/effing/pixels.rs`).
+  pub(crate) discards_pixels: bool,
 }
 
 impl Context {
@@ -439,6 +442,7 @@ impl Context {
       stream: Some(stream),
       direct_content_version: Cell::new(0),
       blank_generation: None,
+      discards_pixels: false, // effing
     })
   }
 
@@ -511,6 +515,7 @@ impl Context {
       stream: None,
       direct_content_version: Cell::new(0),
       blank_generation,
+      discards_pixels: false, // effing
     };
     if !alpha {
       context.set_opaque();
@@ -563,12 +568,13 @@ impl Context {
       stream: None,
       direct_content_version: Cell::new(0),
       blank_generation: None,
+      discards_pixels: false, // effing
     }
   }
 
   /// Whether the canvas has a bitmap; see `PixelState`.
   pub(crate) fn has_pixels(&self) -> bool {
-    self.pixel_state == PixelState::Ready
+    self.pixel_state == PixelState::Ready && !self.discards_pixels // effing
   }
 
   /// Blink's GetOrCreatePaintCanvas: whether an op may draw. Each op asks
@@ -962,7 +968,8 @@ impl Context {
     // Blink's Draw returns before drawing anything when the CTM is singular
     // (canvas_2d_recorder_context.h:866-868), and so does clearRect (.cc:1940):
     // copy must not clear the clip for a draw that has no device space.
-    if !self.transform_is_invertible() {
+    // effing: nor does a canvas without pixels by design draw.
+    if !self.transform_is_invertible() || self.discards_pixels {
       return Ok(());
     }
     // The alpha:false reset covers the whole clip after a draw Blink
@@ -1467,7 +1474,9 @@ impl Context {
 
   pub fn reset(&mut self) {
     // Without pixels there is no bitmap to clear, only the state below.
-    if self.has_pixels() {
+    // effing: a canvas without pixels by design still records its saves and
+    // clips, so its recorder is reset too.
+    if self.has_pixels() || self.discards_pixels {
       self.clear_for_reset();
     }
 
@@ -3509,7 +3518,7 @@ impl Context {
   /// draw entry points ask here before their first charge, so a draw that
   /// records nothing charges nothing; anything fallible before it still runs.
   fn draws_nothing(&self) -> bool {
-    !self.transform_is_invertible()
+    !self.transform_is_invertible() || self.discards_pixels // effing
   }
 
   /// The device clip bounds of the canvas the draws go to, None when the
@@ -6015,6 +6024,10 @@ impl CanvasRenderingContext2D {
         ),
       ));
     }
+    // effing: a canvas without pixels by design reads no source.
+    if self.context.discards_pixels {
+      return Ok(());
+    }
     // raster_key dedups the retained-raster charge inside draw_image:
     // (resource identity, content generation). A canvas source is keyed by
     // its Context's resource_id -- a monotonic id, not the SkSurface*, which
@@ -6201,7 +6214,11 @@ impl CanvasRenderingContext2D {
       Some((canvas.width, canvas.height)),
       <webidl::CtxDrawImage as webidl::Site>::PREFIX,
     )?;
-    if !self.paint_canvas(&this)? || !canvas.ctx.context.has_pixels() {
+    // effing: nor onto a canvas without pixels by design, which reads no source.
+    if !self.paint_canvas(&this)?
+      || !canvas.ctx.context.has_pixels()
+      || self.context.discards_pixels
+    {
       return Ok(());
     }
     // The budget check must run BEFORE get_picture()/the charge below: the
@@ -6870,7 +6887,8 @@ impl CanvasRenderingContext2D {
         _ => e,
       })?;
     // Then a canvas without pixels returns (base_rendering_context_2d.cc:557).
-    if !self.paint_canvas(&this)? {
+    // effing: also one without pixels by design, which keeps its state.
+    if !self.paint_canvas(&this)? || self.context.discards_pixels {
       return Ok(());
     }
     let out_of_memory = || {

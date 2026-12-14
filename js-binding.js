@@ -455,6 +455,7 @@ module.exports.loadSystemFontsFromDir = nativeBinding.loadSystemFontsFromDir
 module.exports.loadSystemFontsInBackground = nativeBinding.loadSystemFontsInBackground
 module.exports.waitForSystemFonts = nativeBinding.waitForSystemFonts
 module.exports.beginGroup = nativeBinding.beginGroup
+module.exports.discardPixels = nativeBinding.discardPixels
 module.exports.endGroup = nativeBinding.endGroup
 module.exports.fillParagraph = nativeBinding.fillParagraph
 module.exports.fontRevision = nativeBinding.fontRevision

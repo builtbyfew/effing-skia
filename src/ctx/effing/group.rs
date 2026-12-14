@@ -122,6 +122,13 @@ impl Context {
         "an SVG canvas cannot composite a group; only `bounds` is supported on one".to_owned(),
       ));
     }
+    if self.discards_pixels {
+      // Nothing is drawn, so nothing is composited: a plain save keeps the
+      // state a group keeps, and records no layer a read would rasterise.
+      self.save();
+      self.group_saves.push(self.states.len() - 1);
+      return Ok(());
+    }
     let Group {
       paint,
       backdrop,
@@ -257,6 +264,58 @@ mod tests {
       .unwrap()
       .borrow()
       .consolidations()
+  }
+
+  // On a canvas without pixels a group is a plain save: it records no layer
+  // that a read would rasterise, and endGroup still closes it.
+  #[test]
+  fn a_canvas_without_pixels_records_no_group_layer() {
+    let without_pixels = || {
+      Context::without_pixels(
+        300,
+        200,
+        ColorSpace::default(),
+        true,
+        crate::webidl::CanvasPixelFormat::Unorm8,
+      )
+      .unwrap()
+    };
+    let recorded = |ctx: &Context| {
+      let mut recorder = ctx.page_recorder.as_ref().unwrap().borrow_mut();
+      (
+        recorder.content_version(),
+        recorder.pending_bytes(),
+        recorder.recorded_bytes(),
+      )
+    };
+    let options = GroupOptions {
+      opacity: Some(0.5),
+      blend_mode: Some("multiply".to_owned()),
+      filter: Some("blur(20px)".to_owned()),
+      backdrop_filter: Some("blur(30px)".to_owned()),
+      bounds: None,
+    };
+    let mut saved = without_pixels();
+    saved.translate(10.0, 0.0);
+    saved.save();
+    saved.translate(5.0, 0.0);
+    saved.restore();
+    let mut ctx = without_pixels();
+    ctx.translate(10.0, 0.0);
+    ctx.begin_group(&options).unwrap();
+    assert!(ctx.in_group());
+    ctx.translate(5.0, 0.0);
+    ctx.fill_rect(0.0, 0.0, 300.0, 200.0).unwrap();
+    ctx.restore();
+    assert!(!ctx.in_group());
+    assert_eq!(ctx.state.transform.get_transform().e, 10.0);
+    assert_eq!(recorded(&ctx), recorded(&saved));
+    // Option errors still throw.
+    let bad = GroupOptions {
+      opacity: Some(f64::NAN),
+      ..translucent()
+    };
+    assert!(ctx.begin_group(&bad).is_err());
   }
 
   // A group's layer is sized to what it draws unless the layer has to cover

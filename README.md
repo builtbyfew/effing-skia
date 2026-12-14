@@ -6,7 +6,8 @@ Effing's fork of [`@napi-rs/canvas`](https://github.com/napi-rs/canvas), the Ski
 
 - The main entry is a drop-in for `@napi-rs/canvas`: same classes, same context, same types.
 - `@effing/skia/extensions` adds a native `Paragraph` primitive, painted with `fillParagraph` /
-  `strokeParagraph`, and compositing groups with `beginGroup` / `endGroup`.
+  `strokeParagraph`, compositing groups with `beginGroup` / `endGroup`, and
+  `createCanvasWithoutPixels`, a canvas that keeps its context's state but drops every draw.
 - Under `textRendering = 'geometricPrecision'`, text is laid out unhinted and painted unsnapped, so it
   lands in the same place at any raster scale.
 
