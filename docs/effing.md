@@ -1574,7 +1574,7 @@ the CI matrix.
 
 Changes to the fork's public surface, for `@effing/canvas` to follow.
 
-### Unreleased
+### 1.2.1-effing.3
 
 - A variable font registered with `register` or `registerFromPath` without
   descriptors declares its default instance's style, each field as from

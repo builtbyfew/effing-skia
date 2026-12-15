@@ -1,3 +1,11 @@
+# [1.2.1-effing.3](https://github.com/builtbyfew/effing-skia/compare/v1.2.1-effing.2...v1.2.1-effing.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **fonts:** a variable font registered with `register` or `registerFromPath` without descriptors declares its default instance's style, each field as from `auto` (its axes still take any weight, slope and width), node-canvas `registerFont(path, { family })` with neither `weight` nor `style` declares its file's style, and a font collection of one face acts as a single file. So a roman and an italic variable font of one family, or a variable font next to static faces, registered without descriptors (as `@effing/canvas` 0.42 to 0.49 do) draw each style from its own file again, as with 1.1.1-effing.1. `@effing/canvas` 0.50, which passes descriptors, is unaffected ([#75](https://github.com/builtbyfew/effing-skia/issues/75)) ([7e18e6b](https://github.com/builtbyfew/effing-skia/commit/7e18e6ba5212527d24a0bc472ea59a914fbae03a))
+
+
 # [1.2.1-effing.2](https://github.com/builtbyfew/effing-skia/compare/v1.2.1-effing.1...v1.2.1-effing.2) (2026-12-09)
 
 
