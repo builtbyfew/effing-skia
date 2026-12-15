@@ -1075,7 +1075,7 @@ such code alongside newer code with a single copy of this package.
   style as `registerFromPath(path, family)` does, as 1.1.1 registered it:
   that of the face this thread's registration of the path keeps, when the
   file was replaced on disk since.
-  With one of them given, the other is `auto` as upstream.
+  With one of them given, the other is `auto` as upstream (see below).
 
 Descriptors that are all `auto` still give `auto`; only a call without the
 argument (or with `null`) declares the file's style, and `{}` declares
@@ -1088,9 +1088,18 @@ Differences from 1.1.1 that stay for old code too:
   `slnt` axis then at its default) and 0 otherwise, where 1.1.1 left it at
   its default and slanted the face for italic or oblique. Fonts served one
   file per style, as Google Fonts serves them, have no `ital` axis.
-- `oblique <angle>` under 11deg (`oblique 5deg`) is matched as Chrome
-  matches it: an upright face, where 1.1.1 took the italic one. Bare
-  `oblique` is unchanged.
+- `oblique <angle>` under 14deg (`oblique 10deg`) is matched as Chrome
+  matches it (`kItalicThreshold` in `skia-c/font_selection.cpp`): an
+  upright face, where 1.1.1 took the italic one. Bare `oblique` is
+  unchanged.
+- node-canvas `registerFont(path, { family, weight })` or
+  `{ family, style }`, with only one of the two, declares the other `auto`
+  (normal), and an explicit `weight` pins a variable font to it. 1.1.1
+  ignored both and matched each file by its own style, so files declared
+  by `style` alone, or by `weight` alone, can draw the wrong face. Declare
+  both, or neither.
+- SVG `<text>` in a variable font draws the requested `font-weight` from
+  its axis, where 1.1.1 drew the default instance for every weight.
 - A family that new code registers with descriptors and old code without
   has a face from each call where the two declare different descriptors
   (`GlobalFonts.families` lists the file twice), as for a variable font
@@ -1572,12 +1581,11 @@ Changes to the fork's public surface, for `@effing/canvas` to follow.
   `auto` (its axes still take any weight, slope and width), instead of
   `auto`, and node-canvas `registerFont(path, { family })` with neither
   `weight` nor `style` declares its file's style, as does a font collection
-  of one face. So a roman and an
-  italic variable font of one family, or a variable font next to static
-  faces, registered without descriptors (as `@effing/canvas` 0.42 to 0.49
-  do) draw each style from its own file again, as with 1.1.1-effing.1
-  (see canvas text under registered fonts over system fonts).
-  `@effing/canvas` 0.50, which passes descriptors, is unaffected.
+  of one face. So a roman and an italic variable font of one family, or a
+  variable font next to static faces, registered without descriptors (as
+  `@effing/canvas` 0.42 to 0.49 do) draw each style from its own file again,
+  as with 1.1.1-effing.1 (see canvas text under registered fonts over system
+  fonts). `@effing/canvas` 0.50, which passes descriptors, is unaffected.
 
 ### 1.2.1-effing.2
 
