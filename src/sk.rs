@@ -1587,6 +1587,7 @@ pub mod ffi {
       font_path: *const c_char,
       maybe_name_alias: *const c_char,
       descriptors: *const skiac_face_descriptors,
+      file_style: bool,
       owner: u32,
     ) -> bool;
 
@@ -6734,6 +6735,7 @@ impl FontCollection {
     font_path: &str,
     maybe_name_alias: Option<&str>,
     descriptors: Option<&ffi::skiac_face_descriptors>,
+    file_style: bool,
     owner: u32,
   ) -> bool {
     let Ok(fp) = CString::new(font_path) else {
@@ -6754,6 +6756,7 @@ impl FontCollection {
         fp.as_ptr(),
         alias.as_ref().map_or(ptr::null(), |a| a.as_ptr()),
         descriptors.map_or(ptr::null(), |d| d as *const _),
+        file_style,
         owner,
       )
     }
